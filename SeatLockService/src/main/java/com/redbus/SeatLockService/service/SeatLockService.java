@@ -57,7 +57,7 @@ public class SeatLockService {
         lock.setConfirmed(false);
 
         seatLockRepo.save(lock);
-        return "Seats locked successfully.";
+        return "SEATS_LOCKED_SUCCESSFULLY";
     }
 
     public synchronized String confirmBooking(String busId,String userId){

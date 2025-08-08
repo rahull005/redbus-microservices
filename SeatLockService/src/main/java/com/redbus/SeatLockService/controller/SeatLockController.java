@@ -1,5 +1,6 @@
 package com.redbus.SeatLockService.controller;
 
+import com.redbus.SeatLockService.dtos.SeatLockRequest;
 import com.redbus.SeatLockService.service.SeatLockService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,18 +10,19 @@ import java.util.List;
 
 @RestController
 @Slf4j
+@RequestMapping("/seatLock")
 public class SeatLockController {
     @Autowired
     SeatLockService seatLockService;
 
     @PostMapping("/lock")
-    public String lockSeat(@RequestParam String busId,
-                           @RequestParam String userId,
-                           @RequestParam List<Integer> seats,
-                           @RequestParam(defaultValue = "60") int timeOutSecs){
-        log.info("In Controller : Fetching the bus through the given details like bus Id, userId and List of seats");
-        return seatLockService.lockSeats(busId,userId,seats,timeOutSecs);
-
+    public String lockSeats(@RequestBody SeatLockRequest request) {
+        return seatLockService.lockSeats(
+                request.getBusId(),
+                request.getUserId(),
+                request.getSeats(),
+                request.getTimeOutSecs()
+        );
     }
 
     @PostMapping("/confirm-seats")

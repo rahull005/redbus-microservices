@@ -1,9 +1,12 @@
 package com.redbus.SeatLockService.dtos;
 
-import lombok.Data;
+import lombok.AllArgsConstructor;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 
+@AllArgsConstructor
+@NoArgsConstructor
 public class SeatLockRequest {
     private String busId;
     private String userId;
