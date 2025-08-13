@@ -23,12 +23,10 @@ public class SeatLockService {
     @Autowired
     BusFeignClient busFeignClient;
 
-    public synchronized String lockSeats(String busId, String userId, List<Integer> seats,int timeoutsecs){
+    public synchronized String lockSeats(String busId, String userId, List<Integer> seats, int timeoutsecs) {
         log.info("Entered into seatlock service from controller by bus details");
         BusDto bus = busFeignClient.getBusDetails(busId);
         int totalSeats  = bus.getTotalSeats();
-
-        log.info("fetched details from bus-service by open-feign, the total no of seats are : "+totalSeats);
 
         for (int seat : seats) {
             if (seat < 1 || seat > totalSeats) {
@@ -36,15 +34,16 @@ public class SeatLockService {
             }
         }
 
-        Set<Integer> lockedseats = seatLockRepo.findByBusId(busId)
+        // Collect both locked and permanently booked seats
+        Set<Integer> unavailableSeats = seatLockRepo.findByBusId(busId)
                 .stream()
-                .filter(seat -> !seat.isConfirmed() && !isExpired(seat))
-                .flatMap(lock->lock.getSeatNumbers().stream())
+                .filter(lock -> !isExpired(lock)) // still valid
+                .flatMap(lock -> lock.getSeatNumbers().stream())
                 .collect(Collectors.toSet());
 
-        for(int seat : seats){
-            if(lockedseats.contains(seat)){
-                throw new RuntimeException("Seat with number :"+seat+" is already locked");
+        for (int seat : seats) {
+            if (unavailableSeats.contains(seat)) {
+                throw new RuntimeException("Seat with number " + seat + " is already locked or booked");
             }
         }
 
@@ -60,19 +59,21 @@ public class SeatLockService {
         return "SEATS_LOCKED_SUCCESSFULLY";
     }
 
-    public synchronized String confirmBooking(String busId,String userId){
+    public synchronized boolean confirmBooking(String busId, String userId) {
         List<SeatLock> locks = seatLockRepo.findByBusId(busId);
         boolean anyLocked = false;
 
-        for(SeatLock lock : locks){
-            if(!lock.isConfirmed() && lock.getUserId().equals(userId) && !isExpired(lock)){
+        for (SeatLock lock : locks) {
+            if (!lock.isConfirmed() && lock.getUserId().equals(userId) && !isExpired(lock)) {
                 lock.setConfirmed(true);
                 seatLockRepo.save(lock);
                 anyLocked = true;
             }
         }
-        if(!anyLocked) throw new RuntimeException("No active locks found");
-        return "Seats Booked successfully";
+        if (!anyLocked) {
+            throw new RuntimeException("No active locks found");
+        }
+        return true; // success
     }
 
     public boolean isExpired(SeatLock seat){

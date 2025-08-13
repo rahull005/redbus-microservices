@@ -25,10 +25,11 @@ public class SeatLockController {
         );
     }
 
-    @PostMapping("/confirm-seats")
-    public String confirmBooking(@RequestParam String busId,@RequestParam String userId){
-        return seatLockService.confirmBooking(busId,userId);
+    @PostMapping("/confirm")
+    public boolean confirmBooking(@RequestParam String busId, @RequestParam String userId) {
+        return seatLockService.confirmBooking(busId, userId);
     }
+
 
     @GetMapping("/getLockedSeats")
     public List<Integer> getLockedSeats(@PathVariable String busId){

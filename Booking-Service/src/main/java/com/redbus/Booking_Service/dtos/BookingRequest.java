@@ -7,7 +7,7 @@ import java.util.List;
 public class BookingRequest {
     private String busId;
     private String userId;
-    private List<Integer> seatNumbers;
+    private List<Integer> seats;
 
     public String getBusId() {
         return busId;
@@ -25,11 +25,11 @@ public class BookingRequest {
         this.userId = userId;
     }
 
-    public List<Integer> getSeatNumbers() {
-        return seatNumbers;
+    public List<Integer> getSeats() {
+        return seats;
     }
 
-    public void setSeatNumbers(List<Integer> seatNumbers) {
-        this.seatNumbers = seatNumbers;
+    public void setSeats(List<Integer> seats) {
+        this.seats = seats;
     }
 }

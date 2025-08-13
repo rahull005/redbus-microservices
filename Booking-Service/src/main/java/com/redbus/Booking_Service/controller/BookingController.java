@@ -22,7 +22,7 @@ public class BookingController {
 
     @PostMapping("/{bookingId}/confirm")
     public ResponseEntity<BookingResponse> confirmBooking(@PathVariable String bookingId){
-        BookingResponse bookingResponse = bookingService.getBookingById(bookingId);
+        BookingResponse bookingResponse = bookingService.confirmBooking(bookingId);
         return ResponseEntity.ok(bookingResponse);
     }
 }

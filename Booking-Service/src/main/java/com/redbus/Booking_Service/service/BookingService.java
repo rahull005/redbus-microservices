@@ -7,6 +7,7 @@ import com.redbus.Booking_Service.dtos.SeatLockRequest;
 import com.redbus.Booking_Service.entities.Booking;
 import com.redbus.Booking_Service.repository.BookingRepo;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -16,6 +17,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class BookingService {
     //we used @RequiredArgsConstructor..helps in creating the constructor automatically when required
     private final WebClient.Builder webclient;
@@ -23,8 +25,13 @@ public class BookingService {
 
     public BookingResponse bookTicket(BookingRequest bookingRequest){
         //lock seats
-        SeatLockRequest lockRequest = new SeatLockRequest(bookingRequest.getBusId(),bookingRequest.getUserId(),bookingRequest.getSeatNumbers(),60);
-        String lockResponse = webclient.baseUrl("http://SEATLOCKSERVICE")
+        SeatLockRequest lockRequest = new SeatLockRequest(
+                bookingRequest.getBusId(),
+                bookingRequest.getUserId(),
+                bookingRequest.getSeats(),
+                60 // timeout in seconds
+        );
+        String seatLockResponse = webclient.baseUrl("http://SEATLOCKSERVICE")
                 .build()
                 .post()
                 .uri("/seatLock/lock")
@@ -32,10 +39,17 @@ public class BookingService {
                 .retrieve()
                 .bodyToMono(String.class)
                 .block();
+//        String seatLockResponse = webclient.build()
+//                .post()
+//                .uri("http://SEATLOCKSERVICE/seatLock/lock")
+//                .bodyValue(lockRequest)
+//                .retrieve()
+//                .bodyToMono(String.class)
+//                .block();
 
 
-        if (!"SEATS_LOCKED_SUCCESSFULLY".equalsIgnoreCase(lockResponse)) {
-            throw new RuntimeException("SEAT_LOCKING_FAILED: " + lockResponse);
+        if (!"SEATS_LOCKED_SUCCESSFULLY".equalsIgnoreCase(seatLockResponse)) {
+            throw new RuntimeException("SEAT_LOCKING_FAILED: " + seatLockResponse);
         }
 
         BusDto bus = webclient
@@ -47,7 +61,7 @@ public class BookingService {
                 .bodyToMono(BusDto.class)
                 .block();
 
-        double totalAmount = bus.getFare() * bookingRequest.getSeatNumbers().size();
+        double totalAmount = bus.getFare() * bookingRequest.getSeats().size();
 
 //        Booking booking = Booking.builder()
 //                .bookingId(UUID.randomUUID().toString())
@@ -76,7 +90,7 @@ public class BookingService {
         booking.setBookingId(UUID.randomUUID().toString());
         booking.setUserId(bookingRequest.getUserId());
         booking.setBusId(bookingRequest.getBusId());
-        booking.setSeatNumbers(bookingRequest.getSeatNumbers());
+        booking.setSeatNumbers(bookingRequest.getSeats());
         booking.setTotalAmount(totalAmount);
         booking.setBookingTime(LocalDateTime.now());
         booking.setConfirmed(false);
@@ -97,12 +111,13 @@ public class BookingService {
     public BookingResponse confirmBooking(String bookingId) {
         Booking booking = bookingRepo.findByBookingId(bookingId)
                 .orElseThrow(() -> new RuntimeException("Booking not found with ID: " + bookingId));
+        log.info(booking.getBusId());
 
         Boolean confirmed = webclient.build()
                 .post()
                 .uri(uriBuilder -> uriBuilder
                         .scheme("http")
-                        .host("SEATLOCK-SERVICE")
+                        .host("SEATLOCKSERVICE")
                         .path("/seatLock/confirm")
                         .queryParam("busId", booking.getBusId())
                         .queryParam("userId", booking.getUserId())
@@ -111,6 +126,18 @@ public class BookingService {
                 .retrieve()
                 .bodyToMono(Boolean.class)
                 .block();
+//        Boolean confirmed = webclient.build()
+//                .post()
+//                .uri(uriBuilder -> uriBuilder
+//                        .scheme("http")
+//                        .host("SEATLOCKSERVICE")
+//                        .path("/seatLock/confirm")
+//                        .queryParam("busId", booking.getBusId())
+//                        .queryParam("userId", booking.getUserId())
+//                        .build())
+//                .retrieve()
+//                .bodyToMono(Boolean.class)
+//                .block();
 
         if (Boolean.FALSE.equals(confirmed)) {
             throw new RuntimeException("Seat confirmation failed.");
